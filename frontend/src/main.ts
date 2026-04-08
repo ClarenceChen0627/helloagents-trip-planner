@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import Antd from 'ant-design-vue'
 import 'ant-design-vue/dist/reset.css'
 import App from './App.vue'
+import History from './views/History.vue'
 import Home from './views/Home.vue'
 import Result from './views/Result.vue'
 
@@ -12,14 +13,25 @@ const router = createRouter({
     {
       path: '/',
       name: 'Home',
-      component: Home
+      component: Home,
+    },
+    {
+      path: '/history',
+      name: 'History',
+      component: History,
     },
     {
       path: '/result',
+      name: 'LegacyResult',
+      component: Result,
+    },
+    {
+      path: '/result/:id',
       name: 'Result',
-      component: Result
-    }
-  ]
+      component: Result,
+      props: true,
+    },
+  ],
 })
 
 const app = createApp(App)
@@ -28,4 +40,3 @@ app.use(router)
 app.use(Antd)
 
 app.mount('#app')
-

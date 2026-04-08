@@ -1,5 +1,3 @@
-// 类型定义
-
 export interface Location {
   longitude: number
   latitude: number
@@ -76,6 +74,17 @@ export interface TripPlan {
   budget?: Budget
 }
 
+export interface TripPlanSummary {
+  plan_id: string
+  city: string
+  start_date: string
+  end_date: string
+  travel_days: number
+  overall_suggestions: string
+  created_at: string
+  updated_at: string
+}
+
 export interface TripFormData {
   city: string
   start_date: string
@@ -90,6 +99,19 @@ export interface TripFormData {
 export interface TripPlanResponse {
   success: boolean
   message: string
+  plan_id?: string
+  created_at?: string
+  updated_at?: string
   data?: TripPlan
 }
 
+export interface TripPlanListResponse {
+  success: boolean
+  message: string
+  data: TripPlanSummary[]
+}
+
+export interface BasicResponse {
+  success: boolean
+  message: string
+}

@@ -1,65 +1,123 @@
 import axios from 'axios'
-import type { TripFormData, TripPlanResponse } from '@/types'
+import type {
+  BasicResponse,
+  TripFormData,
+  TripPlan,
+  TripPlanListResponse,
+  TripPlanResponse,
+} from '@/types'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+
+const DEVICE_ID_KEY = 'tripPlannerDeviceId'
+
+function createFallbackDeviceId(): string {
+  return `device-${Date.now()}-${Math.random().toString(16).slice(2)}`
+}
+
+export function getDeviceId(): string {
+  const existingId = localStorage.getItem(DEVICE_ID_KEY)
+  if (existingId) {
+    return existingId
+  }
+
+  const nextId =
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : createFallbackDeviceId()
+
+  localStorage.setItem(DEVICE_ID_KEY, nextId)
+  return nextId
+}
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 300000, // 5分钟超时（多Agent流程：4次LLM调用 + MCP工具，耗时较长）
+  timeout: 300000,
   headers: {
-    'Content-Type': 'application/json'
-  }
+    'Content-Type': 'application/json',
+  },
 })
 
-// 请求拦截器
 apiClient.interceptors.request.use(
   (config) => {
-    console.log('发送请求:', config.method?.toUpperCase(), config.url)
+    config.headers = config.headers ?? {}
+    config.headers['X-Device-Id'] = getDeviceId()
+    console.log('Sending request', config.method?.toUpperCase(), config.url)
     return config
   },
   (error) => {
-    console.error('请求错误:', error)
+    console.error('Request error:', error)
     return Promise.reject(error)
   }
 )
 
-// 响应拦截器
 apiClient.interceptors.response.use(
   (response) => {
-    console.log('收到响应:', response.status, response.config.url)
+    console.log('Received response', response.status, response.config.url)
     return response
   },
   (error) => {
-    console.error('响应错误:', error.response?.status, error.message)
+    console.error('Response error:', error.response?.status, error.message)
     return Promise.reject(error)
   }
 )
 
-/**
- * 生成旅行计划
- */
+function extractError(error: any, fallback: string): Error {
+  return new Error(error.response?.data?.detail || error.message || fallback)
+}
+
 export async function generateTripPlan(formData: TripFormData): Promise<TripPlanResponse> {
   try {
     const response = await apiClient.post<TripPlanResponse>('/api/trip/plan', formData)
     return response.data
   } catch (error: any) {
-    console.error('生成旅行计划失败:', error)
-    throw new Error(error.response?.data?.detail || error.message || '生成旅行计划失败')
+    throw extractError(error, 'Failed to generate trip plan')
   }
 }
 
-/**
- * 健康检查
- */
+export async function listTripPlans(): Promise<TripPlanListResponse> {
+  try {
+    const response = await apiClient.get<TripPlanListResponse>('/api/trip/plans')
+    return response.data
+  } catch (error: any) {
+    throw extractError(error, 'Failed to fetch trip plans')
+  }
+}
+
+export async function getTripPlan(planId: string): Promise<TripPlanResponse> {
+  try {
+    const response = await apiClient.get<TripPlanResponse>(`/api/trip/plans/${planId}`)
+    return response.data
+  } catch (error: any) {
+    throw extractError(error, 'Failed to fetch trip plan')
+  }
+}
+
+export async function updateTripPlan(planId: string, plan: TripPlan): Promise<TripPlanResponse> {
+  try {
+    const response = await apiClient.put<TripPlanResponse>(`/api/trip/plans/${planId}`, plan)
+    return response.data
+  } catch (error: any) {
+    throw extractError(error, 'Failed to update trip plan')
+  }
+}
+
+export async function deleteTripPlan(planId: string): Promise<BasicResponse> {
+  try {
+    const response = await apiClient.delete<BasicResponse>(`/api/trip/plans/${planId}`)
+    return response.data
+  } catch (error: any) {
+    throw extractError(error, 'Failed to delete trip plan')
+  }
+}
+
 export async function healthCheck(): Promise<any> {
   try {
     const response = await apiClient.get('/health')
     return response.data
   } catch (error: any) {
-    console.error('健康检查失败:', error)
-    throw new Error(error.message || '健康检查失败')
+    throw extractError(error, 'Health check failed')
   }
 }
 
 export default apiClient
-
