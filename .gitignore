@@ -1,0 +1,20 @@
+# Root-level generated files
+log.txt
+
+# Backend
+backend/venv/
+backend/.venv/
+backend/.env
+backend/__pycache__/
+backend/**/*.pyc
+
+# Frontend
+frontend/node_modules/
+frontend/.env
+frontend/dist/
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
